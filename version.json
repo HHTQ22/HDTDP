@@ -1,6 +1,6 @@
 {
-  "version": "2.22.3",
-  "release_date": "06/11/2026",
-  "changelog": "- Tối ưu hóa toàn bộ hệ thống, dọn dẹp các tệp tin thừa và mã nguồn không sử dụng.\n- Tinh chỉnh giao diện thanh Header: loại bỏ nút Giao diện thừa ở góc trên bên phải, tối ưu khoảng hiển thị tiêu đề và nút Cập nhật.\n- Tăng cường độ ổn định cho cơ chế đóng gói và đồng bộ phiên bản tự động.",
-  "download_url": "https://github.com/HHTQ22/HDTDP/releases/download/V2.22.3/PM_HoaDon.zip"
+  "version": "2.22.5",
+  "release_date": "16/11/2026",
+  "changelog": "- Nâng cấp thuật toán Gom Hóa Đơn & Tạo Hóa Đơn: Tự động làm tròn chẵn đơn giá bán (ưu tiên bội số 1.000đ, 500đ, 100đ) bám sát đơn giá gốc MISA (độ lệch <= 1.5%, không xê dịch nhiều).\n- Cân bằng thông minh số lượng các dòng hàng và 2 dòng cuối: Không để 2 dòng cuối bị dồn tiền lớn hoặc bị đẩy đơn giá lệch xa giá gốc MISA, đồng thời đảm bảo Tổng thanh toán vẫn khớp 100% với KiotViet.\n- Chia tiền hóa đơn (khi gom thành N hóa đơn) tự động làm tròn chẵn đến hàng nghìn (1.000đ).",
+  "download_url": "https://github.com/HHTQ22/HDTDP/releases/download/V2.22.5/PM_HoaDon.zip"
 }

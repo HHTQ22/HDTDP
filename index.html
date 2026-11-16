@@ -465,7 +465,7 @@
             <div class="header-icon" id="adminSecretTrigger" style="cursor:pointer; user-select:none;" title="Chạm giữ 2 giây để mở Admin">⚡</div>
             <div class="header-title">
                 <h1>PM TẠO HÓA ĐƠN</h1>
-                <p>KiotViet ➔ MISA ➔ Thuế (Mobile v2.22.3)</p>
+                <p>KiotViet ➔ MISA ➔ Thuế (Mobile v2.22.5)</p>
             </div>
         </div>
         <div style="display:flex; align-items:center; gap:6px;">
@@ -1724,7 +1724,20 @@ try {
         reader.readAsArrayBuffer(file);
     }
 
-    // Thuật toán chia tổng tiền thành nhiều hóa đơn (Chế độ Gom)
+    // Làm tròn chẵn đơn giá bám sát giá MISA (ưu tiên 1.000đ -> 500đ -> 100đ mà không xê dịch nhiều)
+    function roundCleanUnitPrice(pMisa) {
+        if (!pMisa || pMisa <= 0) return 25000;
+        const orig = Math.max(100, Math.round(pMisa));
+        const r1000 = Math.max(1000, Math.round(orig / 1000) * 1000);
+        if (Math.abs(r1000 - orig) <= orig * 0.016) return r1000;
+        const r500 = Math.max(500, Math.round(orig / 500) * 500);
+        if (Math.abs(r500 - orig) <= orig * 0.016) return r500;
+        const r100 = Math.max(100, Math.round(orig / 100) * 100);
+        if (Math.abs(r100 - orig) <= orig * 0.02) return r100;
+        return orig;
+    }
+
+    // Thuật toán chia tổng tiền thành nhiều hóa đơn (Chế độ Gom - Làm tròn chẵn 1.000đ)
     function chiaTien(tongTien, soLuong) {
         tongTien = Math.round(tongTien);
         if (soLuong <= 1 || tongTien <= 0) return [tongTien];
@@ -1736,12 +1749,19 @@ try {
             const partsLeft = soLuong - i;
             const currAvg = conLai / partsLeft;
 
-            const minP = Math.max(1000, Math.floor(currAvg * 0.6));
-            const maxP = Math.max(minP, Math.floor(currAvg * 1.4));
+            const minP = Math.max(1000, Math.floor(currAvg * 0.65));
+            const maxP = Math.max(minP, Math.floor(currAvg * 1.35));
 
             let tien = Math.floor(Math.random() * (maxP - minP + 1)) + minP;
 
             const minReserve = (partsLeft - 1) * 1000;
+            const maxAllowed = conLai - minReserve;
+            if (tien >= 2000) {
+                const rounded1000 = Math.round(tien / 1000) * 1000;
+                if (rounded1000 >= 1000 && rounded1000 <= maxAllowed) {
+                    tien = rounded1000;
+                }
+            }
             if (conLai - tien < minReserve) {
                 tien = Math.max(1000, conLai - minReserve);
             }
@@ -1829,76 +1849,96 @@ try {
     }
 
     function solveTwoItemsRobust(twoBudget, pPrev, rPrev, stockPrev, pLast, rLast, stockLast) {
-        const targetDgP = pPrev > 0 ? Math.round(pPrev) : 25000;
-        const targetDgL = pLast > 0 ? Math.round(pLast) : 25000;
+        const targetDgP = roundCleanUnitPrice(pPrev);
+        const targetDgL = roundCleanUnitPrice(pLast);
+        const rawDgP = pPrev > 0 ? Math.round(pPrev) : 25000;
+        const rawDgL = pLast > 0 ? Math.round(pLast) : 25000;
 
         const uDongP = targetDgP * (1 + rPrev / 100.0);
         const uDongL = targetDgL * (1 + rLast / 100.0);
 
-        const maxSlP = Math.min(stockPrev, Math.max(30, Math.round((twoBudget / Math.max(1000.0, uDongP)) * 1.5)));
-        const maxSlL = Math.min(stockLast, Math.max(30, Math.round((twoBudget / Math.max(1000.0, uDongL)) * 1.5)));
+        const maxSlP = Math.max(1, Math.min(stockPrev, Math.max(50, Math.round((twoBudget / Math.max(500.0, uDongP)) * 1.5))));
+        const maxSlL = Math.max(1, Math.min(stockLast, Math.max(50, Math.round((twoBudget / Math.max(500.0, uDongL)) * 1.5))));
 
-        const targetSlP = Math.max(1, Math.min(maxSlP, Math.round((twoBudget / 2) / uDongP)));
-        const targetSlL = Math.max(1, Math.min(maxSlL, Math.round((twoBudget / 2) / uDongL)));
-
-        const slPCands = [];
-        for (let s = 1; s <= maxSlP; s++) slPCands.push(s);
-        slPCands.sort((a, b) => Math.abs(a - targetSlP) - Math.abs(b - targetSlP));
-        const topSlP = slPCands.slice(0, 20);
-
-        const slLCands = [];
-        for (let s = 1; s <= maxSlL; s++) slLCands.push(s);
-        slLCands.sort((a, b) => Math.abs(a - targetSlL) - Math.abs(b - targetSlL));
-        const topSlL = slLCands.slice(0, 20);
-
-        // Pass 1: Bám sát chuẩn 100% đơn giá bán MISA (±5%)
-        // Pass 2: Khung vi chỉnh tối thiểu (±12%, ±20%)
-        for (let deltaPct of [0.05, 0.12, 0.20]) {
-            let minDgP, maxDgP, minDgL, maxDgL;
-            if (pPrev > 0 && pLast > 0) {
-                minDgP = Math.round(pPrev * (1 - deltaPct));
-                maxDgP = Math.round(pPrev * (1 + deltaPct));
-                minDgL = Math.round(pLast * (1 - deltaPct));
-                maxDgL = Math.round(pLast * (1 + deltaPct));
-            } else {
-                minDgP = 1000; maxDgP = 2000000;
-                minDgL = 1000; maxDgL = 2000000;
+        const pairCands = [];
+        for (let sP = 1; sP <= maxSlP; sP++) {
+            const remAfterP = twoBudget - sP * uDongP;
+            if (remAfterP < uDongL * 0.5) {
+                if (sP === 1) {
+                    const sL = 1;
+                    const est = sP * uDongP + sL * uDongL;
+                    pairCands.push({ slP: sP, slL: sL, errRatio: Math.abs(est - twoBudget) / Math.max(1, twoBudget) });
+                }
+                break;
             }
+            const idealSlL = Math.max(1, Math.min(maxSlL, Math.round(remAfterP / uDongL)));
+            for (let dL = -2; dL <= 2; dL++) {
+                const sL = idealSlL + dL;
+                if (sL < 1 || sL > maxSlL) continue;
+                const est = sP * uDongP + sL * uDongL;
+                pairCands.push({ slP: sP, slL: sL, errRatio: Math.abs(est - twoBudget) / Math.max(1, twoBudget) });
+            }
+        }
+        if (pairCands.length === 0) {
+            const sP = Math.max(1, Math.min(maxSlP, Math.round((twoBudget * 0.5) / uDongP)));
+            const sL = Math.max(1, Math.min(maxSlL, Math.round((twoBudget - sP * uDongP) / uDongL)));
+            pairCands.push({ slP: sP, slL: sL, errRatio: 0 });
+        }
+        pairCands.sort((a, b) => a.errRatio - b.errRatio);
+        const topPairs = pairCands.slice(0, 35);
 
-            const stepP = Math.max(1, Math.floor((maxDgP - minDgP) / 40));
-            const dgPCands = [];
-            for (let dg = minDgP; dg <= maxDgP; dg += stepP) dgPCands.push(dg);
-            if (!dgPCands.includes(targetDgP)) dgPCands.push(targetDgP);
-            dgPCands.sort((a, b) => Math.abs(a - targetDgP) - Math.abs(b - targetDgP));
+        function roundCleanBonus(dg) {
+            if (dg % 1000 === 0) return 0.0;
+            if (dg % 500 === 0) return 0.001;
+            if (dg % 100 === 0) return 0.003;
+            if (dg % 50 === 0) return 0.008;
+            if (dg % 10 === 0) return 0.015;
+            return 0.04;
+        }
 
+        // Pass 1: Ưu tiên tuyệt đối đơn giá chẵn (1000đ, 500đ, 100đ) và không xê dịch nhiều
+        for (let maxShift of [0.03, 0.06, 0.12]) {
             let best = null;
-            let minPen = Infinity;
+            let bestScore = Infinity;
 
-            for (let slP of topSlP) {
+            for (let pr of topPairs) {
+                const slP = pr.slP;
+                const slL = pr.slL;
+
+                const minDgP = Math.max(500, Math.round(rawDgP * (1 - maxShift)));
+                const maxDgP = Math.max(minDgP, Math.round(rawDgP * (1 + maxShift)));
+                const minDgL = Math.max(500, Math.round(rawDgL * (1 - maxShift)));
+                const maxDgL = Math.max(minDgL, Math.round(rawDgL * (1 + maxShift)));
+
+                const dgPCands = [targetDgP, rawDgP];
+                const start100 = Math.floor(minDgP / 100) * 100;
+                for (let d = start100; d <= maxDgP; d += 100) {
+                    if (d >= minDgP) dgPCands.push(d);
+                }
+
                 for (let dgP of dgPCands) {
                     const ttP = slP * dgP;
                     const vatP = rPrev > 0 ? Math.round(ttP * rPrev / 100.0) : 0;
                     const dongP = ttP + vatP;
                     const rem = twoBudget - dongP;
-                    if (rem < 1000) continue;
+                    if (rem < 500) continue;
 
                     const approxTtL = rLast > 0 ? Math.round(rem / (1 + rLast / 100.0)) : rem;
                     for (let dt = -5; dt <= 5; dt++) {
                         const testTtL = approxTtL + dt;
-                        if (testTtL < 1000) continue;
+                        if (testTtL < 500) continue;
                         const vatL = rLast > 0 ? Math.round(testTtL * rLast / 100.0) : 0;
-                        if (testTtL + vatL === rem) {
-                            for (let slL of topSlL) {
-                                if (testTtL % slL === 0) {
-                                    const dgL = Math.floor(testTtL / slL);
-                                    if (dgL >= minDgL && dgL <= maxDgL) {
-                                        const pen = Math.abs(dgP - targetDgP)/targetDgP + Math.abs(dgL - targetDgL)/targetDgL;
-                                        if (pen < minPen) {
-                                            minPen = pen;
-                                            best = { slP, dgP, ttP, vatP, dongP, slL, dgL, ttL: testTtL, vatL, dongL: rem };
-                                            if (pen < 0.02) return best;
-                                        }
-                                    }
+                        if (testTtL + vatL !== rem) continue;
+
+                        if (testTtL % slL === 0) {
+                            const dgL = Math.floor(testTtL / slL);
+                            if (dgL >= minDgL && dgL <= maxDgL) {
+                                const devP = Math.abs(dgP - rawDgP) / Math.max(1, rawDgP);
+                                const devL = Math.abs(dgL - rawDgL) / Math.max(1, rawDgL);
+                                const score = devP + devL + roundCleanBonus(dgP) + roundCleanBonus(dgL);
+                                if (score < bestScore) {
+                                    bestScore = score;
+                                    best = { slP, dgP, ttP, vatP, dongP, slL, dgL, ttL: testTtL, vatL, dongL: rem };
                                 }
                             }
                         }
@@ -1908,64 +1948,67 @@ try {
             if (best) return best;
         }
 
-        // Pass 3: Cân bằng triệt để 100% chuẩn xác nghiệp vụ thuế (Thuế = round(Thành tiền * r / 100))
-        // Quét kết hợp số lượng và vi chỉnh đơn giá một vài đồng để rem luôn khớp 100% không lệch 1đ thuế
-        const slCandidates = [targetSlP];
-        if (targetSlP > 1) slCandidates.push(targetSlP - 1);
-        if (targetSlP < maxSlP) slCandidates.push(targetSlP + 1);
-        if (!slCandidates.includes(1)) slCandidates.push(1);
+        // Pass 2: Quét chi tiết từng bước nhỏ quanh đơn giá chuẩn với đúng cặp (slP, slL)
+        let bestP2 = null;
+        let bestScoreP2 = Infinity;
 
-        let bestP3 = null;
-        let minPenP3 = Infinity;
+        for (let pr of topPairs) {
+            const slP = pr.slP;
+            const slL = pr.slL;
+            const maxDeltaP = Math.max(50, Math.floor(rawDgP * 0.08));
 
-        for (let sP of slCandidates) {
-            for (let delta = 0; delta < 30; delta++) {
-                const signs = delta === 0 ? [0] : [1, -1];
+            for (let delta = 0; delta <= maxDeltaP; delta++) {
+                const signs = delta === 0 ? [1] : [1, -1];
                 for (let sign of signs) {
                     const dgP = targetDgP + sign * delta;
-                    if (dgP < 1000) continue;
-                    const ttP = sP * dgP;
+                    if (dgP < 500) continue;
+                    const ttP = slP * dgP;
                     const vatP = rPrev > 0 ? Math.round(ttP * rPrev / 100.0) : 0;
                     const dongP = ttP + vatP;
                     const rem = twoBudget - dongP;
-                    if (rem < 1000) continue;
+                    if (rem < 500) continue;
 
                     const approxTtL = rLast > 0 ? Math.round(rem / (1 + rLast / 100.0)) : rem;
                     for (let dt = -5; dt <= 5; dt++) {
                         const testTtL = approxTtL + dt;
-                        if (testTtL < 1000) continue;
+                        if (testTtL < 500) continue;
                         const vatL = rLast > 0 ? Math.round(testTtL * rLast / 100.0) : 0;
-                        if (testTtL + vatL === rem) {
-                            for (let slL of topSlL) {
-                                if (testTtL % slL === 0) {
-                                    const dgL = Math.floor(testTtL / slL);
-                                    const pen = Math.abs(dgP - targetDgP)/targetDgP + Math.abs(dgL - targetDgL)/targetDgL;
-                                    if (pen < minPenP3) {
-                                        minPenP3 = pen;
-                                        bestP3 = { slP: sP, dgP, ttP, vatP, dongP, slL, dgL, ttL: testTtL, vatL, dongL: rem };
-                                        if (delta <= 2) return bestP3;
+                        if (testTtL + vatL !== rem) continue;
+
+                        if (testTtL % slL === 0) {
+                            const dgL = Math.floor(testTtL / slL);
+                            const devP = Math.abs(dgP - rawDgP) / Math.max(1, rawDgP);
+                            const devL = Math.abs(dgL - rawDgL) / Math.max(1, rawDgL);
+                            if (devL <= 0.15) {
+                                const score = devP + devL + roundCleanBonus(dgP) + roundCleanBonus(dgL);
+                                if (score < bestScoreP2) {
+                                    bestScoreP2 = score;
+                                    bestP2 = { slP, dgP, ttP, vatP, dongP, slL, dgL, ttL: testTtL, vatL, dongL: rem };
+                                    if (devP <= 0.02 && devL <= 0.02 && (dgP % 100 === 0 || dgL % 100 === 0)) {
+                                        return bestP2;
                                     }
                                 }
-                            }
-                            const pen = Math.abs(dgP - targetDgP)/targetDgP + Math.abs(testTtL - targetDgL)/targetDgL;
-                            if (pen < minPenP3) {
-                                minPenP3 = pen;
-                                bestP3 = { slP: sP, dgP, ttP, vatP, dongP, slL: 1, dgL: testTtL, ttL: testTtL, vatL, dongL: rem };
-                                if (delta <= 2) return bestP3;
                             }
                         }
                     }
                 }
-                if (bestP3 && delta > 3) return bestP3;
             }
-            if (bestP3) return bestP3;
+            if (bestP2 && bestScoreP2 < 0.05) return bestP2;
         }
 
-        if (bestP3) return bestP3;
+        if (bestP2) return bestP2;
 
+        const slP = topPairs[0].slP;
+        const slL = topPairs[0].slL;
+        const ttP = slP * targetDgP;
+        const vatP = Math.round(ttP * rPrev / 100.0);
+        const dongP = ttP + vatP;
+        const rem = Math.max(1000, twoBudget - dongP);
         const testTtL = rem - Math.round(rem * rLast / (100.0 + rLast));
-        const vatL = rem - testTtL;
-        return { slP: targetSlP, dgP: targetDgP, ttP: targetSlP * targetDgP, vatP: Math.round(targetSlP * targetDgP * rPrev / 100.0), dongP: targetSlP * targetDgP + Math.round(targetSlP * targetDgP * rPrev / 100.0), slL: 1, dgL: testTtL, ttL: testTtL, vatL, dongL: rem };
+        const dgL = Math.max(500, Math.floor(testTtL / Math.max(1, slL)));
+        const finalTtL = slL * dgL;
+        const vatL = rem - finalTtL;
+        return { slP, dgP: targetDgP, ttP, vatP, dongP, slL, dgL, ttL: finalTtL, vatL, dongL: rem };
     }
 
     // Bốc hàng hóa cho 1 hóa đơn
@@ -1978,7 +2021,7 @@ try {
         function getUnitVat(it) {
             const p = it.price || 0;
             const r = it.taxRate || 8;
-            const sellP = p > 0 ? p : 25000;
+            const sellP = p > 0 ? roundCleanUnitPrice(p) : 25000;
             return sellP * (1 + r / 100.0);
         }
 
@@ -2049,8 +2092,8 @@ try {
             const pMisa = item.price || 0;
             const sl = Math.max(1, Math.min(item.stock, initSls[i]));
             
-            // Lấy trực tiếp đơn giá bán MISA (không áp cơ chế lãi)
-            const dg = pMisa > 0 ? Math.round(pMisa) : 25000;
+            // Làm tròn chẵn đơn giá bán bám sát giá MISA (không xê dịch nhiều)
+            const dg = roundCleanUnitPrice(pMisa);
             const tt = sl * dg;
             const vat = rate > 0 ? Math.round(tt * rate / 100.0) : 0;
             const tong = tt + vat;
@@ -2153,9 +2196,41 @@ try {
             const pPrev = itPrev.pMisa || 0;
             const pLast = itLast.pMisa || 0;
 
-            const uMinPrev = Math.round((pPrev > 0 ? pPrev : 1000) * (1 + rPrev / 100.0));
-            const uMinLast = Math.round((pLast > 0 ? pLast : 1000) * (1 + rLast / 100.0));
+            const uMinPrev = Math.round(roundCleanUnitPrice(pPrev) * (1 + rPrev / 100.0));
+            const uMinLast = Math.round(roundCleanUnitPrice(pLast) * (1 + rLast / 100.0));
             const minNeeded = uMinPrev + uMinLast;
+
+            const maxCapPrev = (itPrev.origItem.stock + itPrev.sl) * uMinPrev;
+            const maxCapLast = (itLast.origItem.stock + itLast.sl) * uMinLast;
+            const naturalTwoCap = Math.min(maxCapPrev + maxCapLast, (uMinPrev + uMinLast) * 12);
+
+            if (twoBudget > naturalTwoCap && dsHang.length > 2) {
+                let addedAny = true;
+                while (twoBudget > naturalTwoCap && addedAny) {
+                    addedAny = false;
+                    for (let j = 0; j < dsHang.length - 2; j++) {
+                        if (dsHang[j].origItem.stock <= 0) continue;
+                        const nextSl = dsHang[j].sl + 1;
+                        const nextTt = nextSl * dsHang[j].dg;
+                        const nextVat = dsHang[j].rate > 0 ? Math.round(nextTt * dsHang[j].rate / 100.0) : 0;
+                        const nextDong = nextTt + nextVat;
+                        const deltaDong = nextDong - dsHang[j].tong;
+                        if (twoBudget - deltaDong >= minNeeded) {
+                            dsHang[j].sl = nextSl;
+                            dsHang[j].tt = nextTt;
+                            dsHang[j].vat = nextVat;
+                            dsHang[j].tong = nextDong;
+                            dsHang[j].origItem.stock -= 1;
+                            dsHang[j].origItem.daXuat = (dsHang[j].origItem.daXuat || 0) + 1;
+                            twoBudget -= deltaDong;
+                            addedAny = true;
+                            if (twoBudget <= naturalTwoCap) break;
+                        }
+                    }
+                }
+                baseOther = dsHang.slice(0, dsHang.length - 2).reduce((a, b) => a + b.tong, 0);
+                twoBudget = tongTien - baseOther;
+            }
 
             while (twoBudget < minNeeded && dsHang.length > 2) {
                 let reduced = false;
@@ -2702,7 +2777,7 @@ try {
         log("[*] Đã làm mới hệ thống. Sẵn sàng nhận file mới.");
     }
 
-    const CURRENT_VERSION = "2.22.3";
+    const CURRENT_VERSION = "2.22.5";
     async function checkMobileUpdate() {
         try {
             const res = await fetch("https://raw.githubusercontent.com/HHTQ22/HDTDP/main/version.json?_t=" + Date.now());
