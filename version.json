@@ -1,6 +1,6 @@
 {
   "version": "2.22.6",
   "release_date": "04/12/2026",
-  "changelog": "- Sửa triệt để lỗi lệch khóa bí mật HMAC-SHA256 trên Mobile KeyGen: Đồng bộ 100% mã kích hoạt bản quyền hai chiều giữa PC (C++) và Mobile (Web App/PWA).\n- Chuẩn hóa tự động viết hoa & lọc khoảng trắng cho Mã máy và Mã kích hoạt trên cả PC và Mobile (nhập chữ hoa hay chữ thường đều hợp lệ).\n- Dọn dẹp toàn bộ file rác, cache biên dịch và đồng bộ lại cấu trúc đóng gói phát hành.",
+  "changelog": "-Dọn dẹp toàn bộ file rác, cache biên dịch và đồng bộ lại cấu trúc đóng gói phát hành.",
   "download_url": "https://github.com/HHTQ22/HDTDP/releases/download/V2.22.6/PM_HoaDon.zip"
 }
