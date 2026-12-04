@@ -1,6 +1,6 @@
 {
-  "version": "2.22.5",
-  "release_date": "16/11/2026",
-  "changelog": "- Nâng cấp thuật toán Gom Hóa Đơn & Tạo Hóa Đơn: Tự động làm tròn chẵn đơn giá bán (ưu tiên bội số 1.000đ, 500đ, 100đ) bám sát đơn giá gốc MISA (độ lệch <= 1.5%, không xê dịch nhiều).\n- Cân bằng thông minh số lượng các dòng hàng và 2 dòng cuối: Không để 2 dòng cuối bị dồn tiền lớn hoặc bị đẩy đơn giá lệch xa giá gốc MISA, đồng thời đảm bảo Tổng thanh toán vẫn khớp 100% với KiotViet.\n- Chia tiền hóa đơn (khi gom thành N hóa đơn) tự động làm tròn chẵn đến hàng nghìn (1.000đ).",
-  "download_url": "https://github.com/HHTQ22/HDTDP/releases/download/V2.22.5/PM_HoaDon.zip"
+  "version": "2.22.6",
+  "release_date": "04/12/2026",
+  "changelog": "- Sửa triệt để lỗi lệch khóa bí mật HMAC-SHA256 trên Mobile KeyGen: Đồng bộ 100% mã kích hoạt bản quyền hai chiều giữa PC (C++) và Mobile (Web App/PWA).\n- Chuẩn hóa tự động viết hoa & lọc khoảng trắng cho Mã máy và Mã kích hoạt trên cả PC và Mobile (nhập chữ hoa hay chữ thường đều hợp lệ).\n- Dọn dẹp toàn bộ file rác, cache biên dịch và đồng bộ lại cấu trúc đóng gói phát hành.",
+  "download_url": "https://github.com/HHTQ22/HDTDP/releases/download/V2.22.6/PM_HoaDon.zip"
 }

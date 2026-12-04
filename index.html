@@ -465,7 +465,7 @@
             <div class="header-icon" id="adminSecretTrigger" style="cursor:pointer; user-select:none;" title="Chạm giữ 2 giây để mở Admin">⚡</div>
             <div class="header-title">
                 <h1>PM TẠO HÓA ĐƠN</h1>
-                <p>KiotViet ➔ MISA ➔ Thuế (Mobile v2.22.5)</p>
+                <p>KiotViet ➔ MISA ➔ Thuế (Mobile v2.22.6)</p>
             </div>
         </div>
         <div style="display:flex; align-items:center; gap:6px;">
@@ -1211,7 +1211,7 @@ try {
 <script>
     // Khóa bí mật đã được mã hóa XOR đa tầng chống quét mã nguồn (Anti-Reverse Engineering)
     const _0xSec = (function() {
-        const _enc = [120, 59, 3, 18, 5, 59, 122, 5, 3, 116, 5, 54, 106, 104, 106, 110, 83, 114, 85];
+        const _enc = [24, 51, 59, 22, 53, 51, 18, 53, 59, 30, 53, 52, 104, 106, 104, 108, 123, 26, 121];
         const _k = 0x5A;
         let s = "";
         for (let i = 0; i < _enc.length; i++) {
@@ -1245,13 +1245,16 @@ try {
 
     function verifyLicense(mid, key) {
         try {
-            if (!key || !key.startsWith("HH") || key.length < 18) return { valid: false };
-            const core = key.substring(2);
+            const normMid = (mid || "").trim().toUpperCase();
+            const normKey = (key || "").trim().toUpperCase();
+            if (!normMid || !normKey || !normKey.startsWith("HH") || normKey.length < 18) return { valid: false };
+            const core = normKey.substring(2);
             const hexTime = core.substring(0, 8);
             const sig = core.substring(8, 16);
             const expTimestamp = parseInt(hexTime, 16);
+            if (!Number.isFinite(expTimestamp)) return { valid: false };
             
-            const msg = mid + expTimestamp.toString();
+            const msg = normMid + expTimestamp.toString();
             const hash = CryptoJS.HmacSHA256(msg, getAppSecret());
             const expectedSig = hash.toString(CryptoJS.enc.Hex).substring(0, 8).toUpperCase();
 
@@ -2777,7 +2780,7 @@ try {
         log("[*] Đã làm mới hệ thống. Sẵn sàng nhận file mới.");
     }
 
-    const CURRENT_VERSION = "2.22.5";
+    const CURRENT_VERSION = "2.22.6";
     async function checkMobileUpdate() {
         try {
             const res = await fetch("https://raw.githubusercontent.com/HHTQ22/HDTDP/main/version.json?_t=" + Date.now());
