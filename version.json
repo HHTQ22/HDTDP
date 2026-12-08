@@ -1,6 +1,6 @@
 {
-  "version": "2.22.7",
+  "version": "2.22.8",
   "release_date": "08/12/2026",
-  "changelog": "- Thêm Tab mới 'Cài Đặt Xuất File' trên PC: Lưu đường dẫn thư mục mặc định khi xuất file (tự ghi nhớ từ lần xuất đầu tiên, hỗ trợ tự động lưu thẳng & chống ghi đè).\n- Tự động thêm hậu tố TM (Tiền mặt) hoặc CK (Chuyển khoản) vào tên file hóa đơn xuất ra đồng bộ trên cả PC và Mobile (HOADON_TM/CK_ddmmyyyy.xlsx, HOADON_KHOP_TM/CK_ddmmyyyy.xlsx).\n- Đồng bộ toàn diện PC ↔ Mobile ↔ KeyGen: Sửa lỗi kéo thả Tab Lọc Kho/Gom File trên PC, đồng bộ chuẩn 17 cột HOADON & 5 cột TONKHO cho Tab Khớp Mobile, sửa so sánh phiên bản cập nhật Mobile và dọn sạch code/file thừa.",
-  "download_url": "https://github.com/HHTQ22/HDTDP/releases/download/V2.22.7/PM_HoaDon.zip"
+  "changelog": "- Nâng cấp giao diện mới Midnight Slate Pro đồng bộ cả PC (C++) và Mobile (PWA): thẻ Card nổi, thanh nhấn KPI 3px, Sidebar hiện đại có vạch Active Sky Blue và bảng dữ liệu Zebra Striping.\n- Thêm Tab mới 'Cài Đặt Xuất File' trên PC: Lưu đường dẫn thư mục mặc định khi xuất file (tự ghi nhớ từ lần xuất đầu tiên, hỗ trợ tự động lưu thẳng & chống ghi đè).\n- Tự động thêm hậu tố TM (Tiền mặt) hoặc CK (Chuyển khoản) vào tên file hóa đơn xuất ra đồng bộ trên cả PC và Mobile (HOADON_TM/CK_ddmmyyyy.xlsx, HOADON_KHOP_TM/CK_ddmmyyyy.xlsx).\n- Đồng bộ toàn diện PC ↔ Mobile ↔ KeyGen: Sửa lỗi kéo thả Tab Lọc Kho/Gom File trên PC, đồng bộ chuẩn 17 cột HOADON & 5 cột TONKHO cho Tab Khớp Mobile, sửa so sánh phiên bản cập nhật Mobile và dọn sạch code/file thừa.",
+  "download_url": "https://github.com/HHTQ22/HDTDP/releases/download/V2.22.8/PM_HoaDon.zip"
 }
