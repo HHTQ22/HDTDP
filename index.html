@@ -465,7 +465,7 @@
             <div class="header-icon" id="adminSecretTrigger" style="cursor:pointer; user-select:none;" title="Chạm giữ 2 giây để mở Admin">⚡</div>
             <div class="header-title">
                 <h1>PM TẠO HÓA ĐƠN</h1>
-                <p>KiotViet ➔ MISA ➔ Thuế (Mobile v2.22.6)</p>
+                <p>KiotViet ➔ MISA ➔ Thuế (Mobile v2.22.7)</p>
             </div>
         </div>
         <div style="display:flex; align-items:center; gap:6px;">
@@ -574,7 +574,7 @@
             </div>
             <div class="opt-group">
                 <label class="opt-label">Thanh toán:</label>
-                <select id="selectHinhThuc" class="input-ctrl">
+                <select id="selectHinhThuc" class="input-ctrl" onchange="updateFileNameBadges()">
                     <option value="Chuyển khoản">Chuyển khoản</option>
                     <option value="Tiền mặt">Tiền mặt</option>
                 </select>
@@ -1247,10 +1247,11 @@ try {
         try {
             const normMid = (mid || "").trim().toUpperCase();
             const normKey = (key || "").trim().toUpperCase();
-            if (!normMid || !normKey || !normKey.startsWith("HH") || normKey.length < 18) return { valid: false };
+            if (!normMid || !normKey || !normKey.startsWith("HH") || normKey.length !== 18) return { valid: false };
             const core = normKey.substring(2);
             const hexTime = core.substring(0, 8);
             const sig = core.substring(8, 16);
+            if (!/^[0-9A-F]{8}$/.test(hexTime) || !/^[0-9A-F]{8}$/.test(sig)) return { valid: false };
             const expTimestamp = parseInt(hexTime, 16);
             if (!Number.isFinite(expTimestamp)) return { valid: false };
             
@@ -2639,8 +2640,17 @@ try {
         return `${d}${m}${y}`;
     }
 
+    function getPaymentMethodCode() {
+        const el = document.getElementById("selectHinhThuc");
+        const val = el ? String(el.value || "").toLowerCase() : "";
+        if (val.includes("tiền mặt") || val.includes("tien mat") || val === "tm") {
+            return "TM";
+        }
+        return "CK";
+    }
+
     function getHoaDonFileName() {
-        return `HOADON_${getCleanDateDigits()}.xlsx`;
+        return `HOADON_${getPaymentMethodCode()}_${getCleanDateDigits()}.xlsx`;
     }
 
     function getMisaFileName() {
@@ -2780,13 +2790,29 @@ try {
         log("[*] Đã làm mới hệ thống. Sẵn sàng nhận file mới.");
     }
 
-    const CURRENT_VERSION = "2.22.6";
+    const CURRENT_VERSION = "2.22.7";
+    function isNewerVersion(remoteVer, currentVer) {
+        const parseTuple = (v) => String(v || "").split(".").map(p => {
+            const n = parseInt(p.replace(/[^0-9]/g, ""), 10);
+            return Number.isFinite(n) ? n : 0;
+        });
+        const r = parseTuple(remoteVer);
+        const c = parseTuple(currentVer);
+        const len = Math.max(r.length, c.length);
+        for (let i = 0; i < len; i++) {
+            const rv = r[i] || 0;
+            const cv = c[i] || 0;
+            if (rv > cv) return true;
+            if (rv < cv) return false;
+        }
+        return false;
+    }
     async function checkMobileUpdate() {
         try {
             const res = await fetch("https://raw.githubusercontent.com/HHTQ22/HDTDP/main/version.json?_t=" + Date.now());
             if (res.ok) {
                 const data = await res.json();
-                if (data.version && data.version > CURRENT_VERSION) {
+                if (data.version && isNewerVersion(data.version, CURRENT_VERSION)) {
                     document.getElementById("updateVer").textContent = "v" + data.version;
                     document.getElementById("updateChangelog").textContent = data.changelog || "";
                     if (data.download_url) document.getElementById("updateLink").href = data.download_url;
@@ -4785,17 +4811,31 @@ function handleKhopMisaFileMobile(input) {
                 }
             }
 
-            const headers = (json[hIdx] || []).map(h => (h || "").toString().trim().toLowerCase());
-            let cMa = -1, cTen = -1, cDvt = -1, cTon = -1, cGia = -1, cVat = -1;
+            const rawHeaders = (json[hIdx] || []).map(h => (h || "").toString().trim());
+            const headers = rawHeaders.map(h => h.toLowerCase());
+            let cMa = -1, cTen = -1, cDvt = -1, cTon = -1, cGia = -1;
+            const cVat = findMisaTaxColIdx(rawHeaders);
 
             headers.forEach((h, idx) => {
                 if (h.includes("mã hàng") || h.includes("mã vthh") || (h.includes("mã") && cMa === -1)) cMa = idx;
                 else if (h.includes("tên hàng") || h.includes("tên vthh") || (h.includes("tên") && cTen === -1)) cTen = idx;
                 else if (h.includes("đơn vị tính") || h.includes("đvt")) cDvt = idx;
-                else if (h.includes("tồn") || h.includes("số lượng tồn")) cTon = idx;
-                else if (h.includes("giá bán") || h.includes("đơn giá") || h.includes("giá")) cGia = idx;
-                else if (h.includes("thuế") || h.includes("vat")) cVat = idx;
+                else if (h.includes("tồn") || h.includes("số lượng tồn") || h.includes("khả dụng")) cTon = idx;
             });
+
+            // Ưu tiên chuẩn cột 'Đơn giá bán 1' (tuyệt đối tránh giá vốn / giá mua / cột 'Là đơn giá sau thuế')
+            for (let idx = 0; idx < headers.length; idx++) {
+                const h = headers[idx];
+                if (h.includes("vốn") || h.includes("mua") || h.includes("sau thuế")) continue;
+                if (h.includes("đơn giá bán 1") || h.includes("giá bán 1")) { cGia = idx; break; }
+            }
+            if (cGia === -1) {
+                for (let idx = 0; idx < headers.length; idx++) {
+                    const h = headers[idx];
+                    if (h.includes("vốn") || h.includes("mua") || h.includes("sau thuế")) continue;
+                    if (h.includes("đơn giá bán") || h.includes("giá bán") || h.includes("giá niêm yết") || h === "đơn giá") { cGia = idx; break; }
+                }
+            }
 
             if (cMa === -1) cMa = 0;
             if (cTen === -1) cTen = 1;
@@ -4815,15 +4855,9 @@ function handleKhopMisaFileMobile(input) {
                 if (isNaN(ton) || ton <= 0) continue;
 
                 let gia = cGia >= 0 ? parseFloat((row[cGia] || "0").toString().replace(/,/g, "")) : 0;
-                if (isNaN(gia)) gia = 0;
+                if (isNaN(gia) || gia <= 0) continue;
 
-                let vat = 8;
-                if (cVat >= 0) {
-                    const vatStr = (row[cVat] || "").toString();
-                    if (vatStr.includes("10")) vat = 10;
-                    else if (vatStr.includes("5")) vat = 5;
-                    else if (vatStr.includes("0")) vat = 0;
-                }
+                const vat = cVat >= 0 ? parseMisaTaxRateVal(row[cVat], 8.0) : 8.0;
 
                 const norm = stripVietnameseAccents(ten);
                 khopMisaItems.push({
@@ -5101,38 +5135,55 @@ function exportKhopExcelMobile() {
         return;
     }
 
-    const todayStr = getCleanDateDigits();
+    const dateDigits = getCleanDateDigits();
     const wb = XLSX.utils.book_new();
 
-    // Sheet 1: HOADON (17 cột chuẩn Thuế điện tử)
+    // Sheet 1: HOADON (Đúng chuẩn 17 cột đồng bộ 100% với PC C++)
     const hdHeaders = [
-        "STT", "Ngày HĐ", "Ký hiệu HĐ", "Số HĐ", "Đơn vị mua", "Địa chỉ",
-        "Mã số thuế", "Người mua hàng", "Email", "Hình thức TT", "Mã hàng hóa",
-        "Tên hàng hóa", "Đơn vị tính", "Số lượng", "Đơn giá", "Thuế suất", "Thành tiền"
+        "STT HĐ", "Ngày", "Tên đơn vị mua hàng", "Địa chỉ", "Mã số thuế",
+        "Người mua hàng", "Email", "Hình thức", "Mã hàng", "Tên hàng",
+        "Đơn vị tính", "Số lượng", "Đơn giá", "Thành tiền", "Thuế suất",
+        "Tiền thuế GTGT", "Tổng tiền thanh toán sau VAT"
     ];
     const hdData = [hdHeaders];
-    const ngayHd = (document.getElementById("inputNgayHd") ? document.getElementById("inputNgayHd").value : "") || getTodayFormatted();
+    const ngayHd = ((document.getElementById("inputNgayHd") ? document.getElementById("inputNgayHd").value : "") || "").trim() || todayStr;
+    const hinhThucKhop = (document.getElementById("selectHinhThuc") ? document.getElementById("selectHinhThuc").value : "") || "Chuyển khoản";
 
-    khopMatchedRows.forEach((r, idx) => {
+    khopMatchedRows.forEach(r => {
         hdData.push([
-            idx + 1, ngayHd, "1C24TML", "0000001", "", "",
-            "", "Người tiêu dùng", "", "Chuyển khoản", r.maMisa,
-            r.tenMisa, r.dvt, r.sl, r.donGia, `${r.thuePct}%`, r.thanhTien
+            1, ngayHd, "", "", "",
+            "Người tiêu dùng", "", hinhThucKhop, r.maMisa, r.tenMisa,
+            r.dvt, r.sl, r.donGia, r.thanhTien, `${r.thuePct}%`,
+            r.tienThue, r.tienSauVat
         ]);
     });
     const wsHd = XLSX.utils.aoa_to_sheet(hdData);
     XLSX.utils.book_append_sheet(wb, wsHd, "HOADON");
 
-    // Sheet 2: TONKHO
-    const tkHeaders = ["Mã hàng", "Tên hàng", "Đơn vị tính", "Tồn đầu", "Đã xuất", "Tồn cuối"];
-    const tkData = [tkHeaders];
+    // Sheet 2: TONKHO (Đồng bộ chuẩn 5 cột với PC C++, tính tồn thực tế từ khopMisaItems)
+    const deductedMap = new Map();
     khopMatchedRows.forEach(r => {
-        tkData.push([r.maMisa, r.tenMisa, r.dvt, r.sl + 10, r.sl, 10]);
+        if (r.sl > 0) {
+            deductedMap.set(r.maMisa, (deductedMap.get(r.maMisa) || 0) + r.sl);
+        }
     });
+    const tkHeaders = ["Mã hàng", "Tên hàng", "Tồn cũ", "Đã xuất", "Tồn mới"];
+    const tkData = [tkHeaders];
+    if (khopMisaItems.length > 0) {
+        khopMisaItems.forEach(m => {
+            const daXuat = deductedMap.get(m.ma) || 0;
+            const tonMoi = Math.max(0, m.ton - daXuat);
+            tkData.push([m.ma, m.ten, m.ton, daXuat, tonMoi]);
+        });
+    } else {
+        khopMatchedRows.forEach(r => {
+            tkData.push([r.maMisa, r.tenMisa, r.sl, r.sl, 0]);
+        });
+    }
     const wsTk = XLSX.utils.aoa_to_sheet(tkData);
     XLSX.utils.book_append_sheet(wb, wsTk, "TONKHO");
 
-    const outName = `HOADON_KHOP_${todayStr}.xlsx`;
+    const outName = `HOADON_KHOP_${getPaymentMethodCode()}_${dateDigits}.xlsx`;
     downloadExcelFile(wb, outName);
     log(`[✔] Đã xuất file ghép nối Excel thành công: ${outName}`);
 }
