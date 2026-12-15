@@ -1,6 +1,6 @@
 {
-  "version": "2.22.11",
+  "version": "2.22.12",
   "release_date": "15/12/2026",
-  "changelog": "- Nâng cấp toàn diện giao diện PC (C++ Win32 + GDI+) sang phong cách Neon Aurora Glass: Banner Header có dải sáng Aurora & huy hiệu phiên bản, 4 thẻ KPI kính phát sáng 4 màu kèm icon vector, nút chính gradient 4 màu rực rỡ, thanh tiến trình capsule phát sáng, hộp Nhật ký gắn mốc giờ [HH:MM:SS] và đồ họa hóa đơn ở Sidebar.\n- Tinh gọn thanh menu trái còn 6 tab cốt lõi (gỡ bỏ 2 tab Xem File KiotViet & Xem Tồn Kho MISA không cần thiết).\n- Làm gọn tối đa Tab mới '🏷️ Hàng Thiếu Giá Bán' còn 1 hàng thao tác duy nhất (Chọn File MISA • Xuất Excel giữ nguyên cột gốc MISA • Làm Mới), tự động nhận diện cột & tự đồng bộ dữ liệu.\n- Rà soát & sửa lỗi vẽ lại Banner Header khi đổi DPI màn hình, dọn sạch code thừa và file rác trong toàn bộ dự án.",
-  "download_url": "https://github.com/HHTQ22/HDTDP/releases/download/V2.22.11/PM_HoaDon.zip"
+  "changelog": "- Sửa triệt để lỗi dấu chấm và lỗi #VALUE! khi viết công thức Excel trong file xuất từ phần Lọc Hàng Thiếu Giá Bán: xuất đúng kiểu Số Excel (Number) cho toàn bộ cột số liệu (Số lượng tồn, Giá trị tồn, Đơn giá mua/vốn/bán...), giữ nguyên kiểu Văn bản cho cột mã hàng/tài khoản/tên hàng.\n- Chuẩn hóa ô giá bán trống thành ô trống thực thụ nền hồng (không ghi chuỗi rỗng) để gõ giá hoặc viết công thức tính giá bán ngay lập tức.\n- Nâng cấp bộ đọc/ghi số thập phân & số OpenXML (.xlsx) giữ nguyên độ chính xác, không hiểu nhầm dấu chấm thập phân 3 chữ số (VD: 1.255) thành dấu phân cách hàng nghìn.",
+  "download_url": "https://github.com/HHTQ22/HDTDP/releases/download/V2.22.12/PM_HoaDon.zip"
 }
