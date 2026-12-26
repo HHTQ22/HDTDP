@@ -1,6 +1,6 @@
-# HDTDP - PM Tạo Hóa Đơn (KV -> MS -> T)
+# HDTDP - PM (KV -> MS -> T)
 
-Phần mềm tự động hóa đối chiếu số liệu bán hàng
+Phần mềm tự động
 
 - 🌐 **Web App Trực Tuyến**: [https://hhtq22.github.io/HDTDP/](https://hhtq22.github.io/HDTDP/)
 - 📱 **Ứng dụng Mobile**: Android APK & PWA Offline 100%
