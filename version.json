@@ -1,6 +1,6 @@
 {
-  "version": "2.22.12",
-  "release_date": "15/12/2026",
-  "changelog": "- Sửa triệt để lỗi dấu chấm và lỗi #VALUE! khi viết công thức Excel trong file xuất từ phần Lọc Hàng Thiếu Giá Bán: xuất đúng kiểu Số Excel (Number) cho toàn bộ cột số liệu (Số lượng tồn, Giá trị tồn, Đơn giá mua/vốn/bán...), giữ nguyên kiểu Văn bản cho cột mã hàng/tài khoản/tên hàng.\n- Chuẩn hóa ô giá bán trống thành ô trống thực thụ nền hồng (không ghi chuỗi rỗng) để gõ giá hoặc viết công thức tính giá bán ngay lập tức.\n- Nâng cấp bộ đọc/ghi số thập phân & số OpenXML (.xlsx) giữ nguyên độ chính xác, không hiểu nhầm dấu chấm thập phân 3 chữ số (VD: 1.255) thành dấu phân cách hàng nghìn.",
-  "download_url": "https://github.com/HHTQ22/HDTDP/releases/download/V2.22.12/PM_HoaDon.zip"
+  "version": "2.22.13",
+  "release_date": "26/12/2026",
+  "changelog": "- Cập nhật giao diện và tiêu đề ứng dụng sang Ghi Chú Nháp.\n- Tối ưu hiệu năng và đồng bộ bản PC & Mobile.",
+  "download_url": "https://github.com/HHTQ22/HDTDP/releases/download/V2.22.13/PM_HoaDon.zip"
 }

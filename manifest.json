@@ -1,11 +1,11 @@
 {
-  "name": "PM Tạo Hóa Đơn Điện Tử",
-  "short_name": "PM Hóa Đơn",
+  "name": "Ghi Chú Nháp",
+  "short_name": "Ghi Chú Nháp",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0b1329",
   "theme_color": "#0f172a",
-  "description": "Phần mềm tạo hóa đơn điện tử tự động Kiot - Misa - Thuế",
+  "description": "Ứng dụng ghi chú nhanh và lưu nháp văn bản cá nhân",
   "icons": [
     {
       "src": "icon.png",

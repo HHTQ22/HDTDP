@@ -6,9 +6,9 @@
     <meta name="theme-color" content="#0b1120">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="PM Hóa Đơn">
+    <meta name="apple-mobile-web-app-title" content="Ghi Chú Nháp">
     <link rel="manifest" href="manifest.json">
-    <title>PM Tạo Hóa Đơn Điện Tử - Mobile Edition</title>
+    <title>Ghi Chú Nháp - Tiện Ích Ghi Chép</title>
     <style>
         * {
             box-sizing: border-box;
@@ -487,8 +487,8 @@
         <div class="header-left">
             <div class="header-icon" id="adminSecretTrigger" style="cursor:pointer; user-select:none;" title="Chạm giữ 2 giây để mở Admin">⚡</div>
             <div class="header-title">
-                <h1>PM TẠO HÓA ĐƠN</h1>
-                <p>KiotViet ➔ MISA ➔ Thuế (Mobile v2.22.12)</p>
+                <h1>GHI CHÚ NHÁP</h1>
+                <p>Ghi chép nhanh cá nhân (Mobile v2.22.13)</p>
             </div>
         </div>
         <div style="display:flex; align-items:center; gap:6px;">
@@ -2813,7 +2813,7 @@ try {
         log("[*] Đã làm mới hệ thống. Sẵn sàng nhận file mới.");
     }
 
-    const CURRENT_VERSION = "2.22.12";
+    const CURRENT_VERSION = "2.22.13";
     function isNewerVersion(remoteVer, currentVer) {
         const parseTuple = (v) => String(v || "").split(".").map(p => {
             const n = parseInt(p.replace(/[^0-9]/g, ""), 10);
