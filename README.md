@@ -1,5 +1,4 @@
-# Ghi Chú Nháp
-
+# Ghi
 Tiện ích ghi chú nhanh và lưu nháp văn bản cá nhân
 
 - 🌐 **Web App Trực Tuyến**: [https://hhtq22.github.io/HDTDP/](https://hhtq22.github.io/HDTDP/)
